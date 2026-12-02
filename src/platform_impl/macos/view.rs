@@ -389,9 +389,14 @@ declare_class!(
                 self.ivars().ime_position.get(),
                 self.ivars().ime_size.get()
             );
-            // Return value is expected to be in screen coordinates, so we need a conversion here
-            self.window()
-                .convertRectToScreen(self.convertRect_toView(rect, None))
+            // Return value is expected to be in screen coordinates, so we need a conversion here.
+            // `convertRect_toView(.., None)` gives the rect in the window the view is in now, which
+            // an embedder may have moved it to, so that window converts it on.
+            let in_window = self.convertRect_toView(rect, None);
+            match NSView::window(self) {
+                Some(window) => window.convertRectToScreen(in_window),
+                None => self.window().convertRectToScreen(in_window),
+            }
         }
 
         #[method(insertText:replacementRange:)]
